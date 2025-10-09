@@ -1,13 +1,20 @@
 import { useState } from "react";
-import { Card, Input, Table, Tag, Button, Typography, Space } from "antd";
-import { SearchOutlined, StarOutlined } from "@ant-design/icons";
+import { Card, Input, Table, Tag, Button, Typography, Space, Row, Col, Segmented, Spin } from "antd";
+import { SearchOutlined, StarOutlined, TableOutlined, AppstoreOutlined } from "@ant-design/icons";
+import { useNavigate } from "react-router-dom";
+import { useMovies } from "../services/movieService";
+import { useTheme } from "../contexts/ThemeContext";
 
-const { Title } = Typography;
+const { Title, Text } = Typography;
 
 const MovieList = () => {
   const [searchText, setSearchText] = useState("");
-
-  // Mock data - will be replaced with API call
+  const [view, setView] = useState("grid");
+  const navigate = useNavigate();
+  const { isDarkMode } = useTheme();
+  // const { data: movies = [], isLoading } = useMovies();
+  
+  // Using mock data until API is connected
   const movies = [
     {
       id: 1,
@@ -115,30 +122,94 @@ const MovieList = () => {
   );
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <Title level={2} className="mb-6">
-        Movie Listings
-      </Title>
+    <div className="max-w-7xl mx-auto">
+      <div className="flex flex-col md:flex-row md:items-center justify-between mb-6">
+        <Title level={2} className="mb-4 md:mb-0">
+          Movie Listings
+        </Title>
+        <Space wrap>
+          <Input
+            placeholder="Search movies..."
+            prefix={<SearchOutlined />}
+            onChange={(e) => setSearchText(e.target.value)}
+            className="w-full md:w-auto"
+            size="large"
+          />
+          <Segmented
+            options={[
+              {
+                value: 'grid',
+                icon: <AppstoreOutlined />,
+              },
+              {
+                value: 'table',
+                icon: <TableOutlined />,
+              },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+        </Space>
+      </div>
 
-      <Card className="mb-6">
-        <Input
-          placeholder="Search movies..."
-          prefix={<SearchOutlined />}
-          onChange={(e) => setSearchText(e.target.value)}
-          className="mb-4"
-          size="large"
-        />
-
-        <Table
-          columns={columns}
-          dataSource={filteredMovies}
-          rowKey="id"
-          pagination={{
-            pageSize: 10,
-            showTotal: (total, range) =>
-              `${range[0]}-${range[1]} of ${total} movies`,
-          }}
-        />
+      <Card className={isDarkMode ? 'bg-dark-surface' : ''}>
+        {view === 'grid' ? (
+          <Row gutter={[16, 16]}>
+            {filteredMovies.map((movie) => (
+              <Col xs={24} sm={12} md={8} lg={6} key={movie.id}>
+                <Card
+                  hoverable
+                  className={`h-full ${isDarkMode ? 'bg-dark-card' : ''}`}
+                  cover={
+                    <div className="h-48 bg-gray-200 flex items-center justify-center">
+                      <Text>Movie Poster</Text>
+                    </div>
+                  }
+                >
+                  <Card.Meta
+                    title={movie.title}
+                    description={
+                      <Space direction="vertical">
+                        <Space>
+                          {movie.genre.map((g) => (
+                            <Tag color="blue" key={g}>
+                              {g}
+                            </Tag>
+                          ))}
+                        </Space>
+                        <Space>
+                          <StarOutlined style={{ color: "#fadb14" }} />
+                          <Text>{movie.rating}/5</Text>
+                        </Space>
+                        <Tag color={movie.status === "Now Showing" ? "green" : "orange"}>
+                          {movie.status}
+                        </Tag>
+                        <Button
+                          type="primary"
+                          block
+                          onClick={() => navigate(`/movie/${movie.id}`)}
+                        >
+                          {movie.status === "Now Showing" ? "Book Now" : "Coming Soon"}
+                        </Button>
+                      </Space>
+                    }
+                  />
+                </Card>
+              </Col>
+            ))}
+          </Row>
+        ) : (
+          <Table
+            columns={columns}
+            dataSource={filteredMovies}
+            rowKey="id"
+            pagination={{
+              pageSize: 10,
+              showTotal: (total, range) =>
+                `${range[0]}-${range[1]} of ${total} movies`,
+            }}
+          />
+        )}
       </Card>
     </div>
   );

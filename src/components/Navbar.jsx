@@ -1,4 +1,4 @@
-import { Menu, Button } from "antd";
+import { Menu, Button, Switch } from "antd";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import {
@@ -10,7 +10,10 @@ import {
   LogoutOutlined,
   DashboardOutlined,
   InfoCircleOutlined,
+  BulbOutlined,
+  BulbFilled,
 } from "@ant-design/icons";
+import { useTheme } from "../contexts/ThemeContext";
 import {
   selectIsAuthenticated,
   selectCurrentRole,
@@ -21,6 +24,7 @@ const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { isDarkMode, toggleTheme } = useTheme();
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const userRole = useSelector(selectCurrentRole);
 
@@ -102,13 +106,24 @@ const Navbar = () => {
   const items = [...publicItems, ...authItems];
 
   return (
-    <Menu
-      theme="dark"
-      mode="horizontal"
-      selectedKeys={[location.pathname]}
-      items={items}
-      className="w-full"
-    />
+    <div className="flex items-center bg-[#001529] text-white">
+      <Menu
+        theme={isDarkMode ? "dark" : "light"}
+        mode="horizontal"
+        selectedKeys={[location.pathname]}
+        items={items}
+        className="flex-grow"
+      />
+      <div className="px-4 flex items-center">
+        <Switch
+          checked={isDarkMode}
+          onChange={toggleTheme}
+          checkedChildren={<BulbFilled />}
+          unCheckedChildren={<BulbOutlined />}
+          className="mr-4"
+        />
+      </div>
+    </div>
   );
 };
 

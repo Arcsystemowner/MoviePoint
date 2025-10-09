@@ -1,9 +1,10 @@
-import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Form, Input, Button, Card, Typography, message } from "antd";
 import { UserOutlined, LockOutlined } from "@ant-design/icons";
 import { setCredentials } from "../../features/authSlice";
+import { useMutation } from "@tanstack/react-query";
+import { login } from "../../services/auth";
 
 const { Title } = Typography;
 
@@ -11,33 +12,25 @@ const Login = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const [loading, setLoading] = useState(false);
-
   const from = location.state?.from?.pathname || "/";
 
-  const onFinish = async (values) => {
-    setLoading(true);
-    try {
-      // In a real app, this would be an API call
-      // Simulating an API call for demo
-      const mockResponse = {
-        user: { id: 1, name: "Test User", email: values.email },
-        token: "mock-jwt-token",
-        role: values.email.includes("admin")
-          ? "admin"
-          : values.email.includes("theater")
-          ? "theater"
-          : "user",
-      };
-
-      dispatch(setCredentials(mockResponse));
+  const { mutate, isPending } = useMutation({
+    mutationFn: login,
+    onSuccess: (data) => {
+      dispatch(setCredentials(data));
+      localStorage.setItem("token", data.token); // optional
       message.success("Login successful!");
       navigate(from, { replace: true });
-    } catch (error) {
-      message.error("Login failed. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+    },
+    onError: (error) => {
+      message.error(
+        error.response?.data?.message || "Login failed. Please try again."
+      );
+    },
+  });
+
+  const onFinish = (values) => {
+    mutate(values); // ✅ triggers API call
   };
 
   return (
@@ -76,7 +69,7 @@ const Login = () => {
               htmlType="submit"
               className="w-full"
               size="large"
-              loading={loading}
+              loading={isPending}
             >
               Log in
             </Button>

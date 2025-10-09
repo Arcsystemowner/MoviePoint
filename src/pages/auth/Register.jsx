@@ -1,27 +1,34 @@
 import { useState } from "react";
 import { Form, Input, Button, Card, Typography, Select, message } from "antd";
 import { UserOutlined, LockOutlined, MailOutlined } from "@ant-design/icons";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { register } from "../../services/auth";
+import { useMutation } from "@tanstack/react-query";
 
 const { Title } = Typography;
 const { Option } = Select;
 
 const Register = () => {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
+  const location = useLocation();
 
-  const onFinish = async (values) => {
-    setLoading(true);
-    try {
-      // This will be replaced with actual API call
-      console.log("Registration values:", values);
+  const { mutate, isPending } = useMutation({
+    mutationFn: register,
+    onSuccess: (data) => {
       message.success("Registration successful! Please login.");
       navigate("/login");
-    } catch (error) {
-      message.error("Registration failed. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+    },
+    onError: (error) => {
+      message.error(
+        error.response?.data?.message ||
+          "Registration failed. Please try again."
+      );
+    },
+  });
+
+  const onFinish = async (values) => {
+    mutate(values); // ✅ triggers API call
   };
 
   return (
@@ -98,7 +105,7 @@ const Register = () => {
             rules={[{ required: true, message: "Please select your role!" }]}
           >
             <Select placeholder="Select Role" size="large">
-              <Option value="user">Movie Goer</Option>
+              <Option value="user">User</Option>
               <Option value="theater">Theater Owner</Option>
             </Select>
           </Form.Item>
@@ -109,7 +116,7 @@ const Register = () => {
               htmlType="submit"
               className="w-full"
               size="large"
-              loading={loading}
+              loading={isPending}
             >
               Register
             </Button>
