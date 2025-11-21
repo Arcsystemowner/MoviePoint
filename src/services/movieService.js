@@ -1,77 +1,138 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import api from './api';
+/**
+ * Movie Service
+ * 
+ * Purpose:
+ * - Centralized movie API calls
+ * - Handle movie listing, search, filtering
+ * - Handle movie details and reviews
+ * - Handle voting system
+ * 
+ * Features:
+ * - Get all movies with pagination
+ * - Search movies by title
+ * - Filter by genre, rating
+ * - Get movie details
+ * - Get movie reviews
+ * - Vote for movies
+ * 
+ * Integration:
+ * - Uses React Query for caching
+ * - Works with Redux movie slice
+ * - Uses apiRequest for API calls
+ * 
+ * Usage:
+ * import { getMovies, getMovieDetails } from './services/movieService'
+ * const movies = await getMovies({ page: 1, limit: 10 })
+ */
 
-// Query keys
-export const QUERY_KEYS = {
-  MOVIES: 'movies',
-  MOVIE: 'movie',
-  SHOWS: 'shows',
-  BOOKINGS: 'bookings',
-};
+import { apiRequest } from './api'
 
-// Movie queries
-export const useMovies = (filters) => {
-  return useQuery({
-    queryKey: [QUERY_KEYS.MOVIES, filters],
-    queryFn: () => api.get('/movies', { params: filters }),
-  });
-};
+/**
+ * GET ALL MOVIES
+ * 
+ * @param {Object} params - Query parameters
+ * @param {number} params.page - Page number (default: 1)
+ * @param {number} params.limit - Items per page (default: 10)
+ * @param {string} params.search - Search query
+ * @param {string} params.genre - Filter by genre
+ * @param {string} params.region - Filter by region
+ * @returns {Promise<Object>} - { movies, total, page, limit }
+ */
+export const getMovies = async (params = {}) => {
+  const queryString = new URLSearchParams(params).toString()
+  return apiRequest(`/movies?${queryString}`, { method: 'GET' })
+}
 
-export const useMovie = (movieId) => {
-  return useQuery({
-    queryKey: [QUERY_KEYS.MOVIE, movieId],
-    queryFn: () => api.get(`/movies/${movieId}`),
-    enabled: !!movieId,
-  });
-};
+/**
+ * GET MOVIE DETAILS
+ * 
+ * @param {string|number} movieId - Movie ID
+ * @returns {Promise<Object>} - Movie object with details
+ */
+export const getMovieDetails = async (movieId) => {
+  return apiRequest(`/movies/${movieId}`, { method: 'GET' })
+}
 
-// Show queries
-export const useShows = (movieId) => {
-  return useQuery({
-    queryKey: [QUERY_KEYS.SHOWS, movieId],
-    queryFn: () => api.get(`/movies/${movieId}/shows`),
-    enabled: !!movieId,
-  });
-};
+/**
+ * GET MOVIE REVIEWS
+ * 
+ * @param {string|number} movieId - Movie ID
+ * @param {Object} params - Pagination params
+ * @returns {Promise<Object>} - { reviews, total }
+ */
+export const getMovieReviews = async (movieId, params = {}) => {
+  const queryString = new URLSearchParams(params).toString()
+  return apiRequest(`/movies/${movieId}/reviews?${queryString}`, { method: 'GET' })
+}
 
-// Booking mutations
-export const useCreateBooking = () => {
-  const queryClient = useQueryClient();
-  
-  return useMutation({
-    mutationFn: (bookingData) => api.post('/bookings', bookingData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.BOOKINGS] });
-    },
-  });
-};
+/**
+ * ADD MOVIE REVIEW
+ * 
+ * @param {string|number} movieId - Movie ID
+ * @param {Object} reviewData - { rating, comment }
+ * @returns {Promise<Object>} - Created review
+ */
+export const addMovieReview = async (movieId, reviewData) => {
+  return apiRequest(`/movies/${movieId}/reviews`, {
+    method: 'POST',
+    body: JSON.stringify(reviewData),
+  })
+}
 
-// Movie voting mutations
-export const useVoteMovie = () => {
-  const queryClient = useQueryClient();
-  
-  return useMutation({
-    mutationFn: ({ movieId, vote }) => api.post(`/movies/${movieId}/vote`, { vote }),
-    onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ 
-        queryKey: [QUERY_KEYS.MOVIE, variables.movieId] 
-      });
-    },
-  });
-};
+/**
+ * VOTE FOR MOVIE
+ * 
+ * @param {string|number} movieId - Movie ID
+ * @param {Object} voteData - { cinemaHallId, region }
+ * @returns {Promise<Object>} - Vote confirmation
+ */
+export const voteForMovie = async (movieId, voteData) => {
+  return apiRequest(`/movies/${movieId}/vote`, {
+    method: 'POST',
+    body: JSON.stringify(voteData),
+  })
+}
 
-// Movie request mutations
-export const useRequestMovie = () => {
-  return useMutation({
-    mutationFn: (movieData) => api.post('/movie-requests', movieData),
-  });
-};
+/**
+ * REQUEST MOVIE FOR REGION
+ * 
+ * @param {Object} requestData - { movieId, region, cinemaHallId }
+ * @returns {Promise<Object>} - Request confirmation
+ */
+export const requestMovieForRegion = async (requestData) => {
+  return apiRequest('/movies/requests', {
+    method: 'POST',
+    body: JSON.stringify(requestData),
+  })
+}
 
-// User bookings
-export const useUserBookings = (userId) => {
-  return useQuery({
-    queryKey: [QUERY_KEYS.BOOKINGS, userId],
-    queryFn: () => api.get(`/users/${userId}/bookings`),
-    enabled: !!userId,
-  });
-};
+/**
+ * GET MOVIE VOTES
+ * 
+ * @param {string|number} movieId - Movie ID
+ * @returns {Promise<Object>} - { votes, status }
+ */
+export const getMovieVotes = async (movieId) => {
+  return apiRequest(`/movies/${movieId}/votes`, { method: 'GET' })
+}
+
+/**
+ * SEARCH MOVIES
+ * 
+ * @param {string} query - Search query
+ * @returns {Promise<Object>} - { results }
+ */
+export const searchMovies = async (query) => {
+  return getMovies({ search: query })
+}
+
+export default {
+  getMovies,
+  getMovieDetails,
+  getMovieReviews,
+  addMovieReview,
+  voteForMovie,
+  requestMovieForRegion,
+  getMovieVotes,
+  searchMovies,
+}

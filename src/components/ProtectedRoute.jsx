@@ -1,26 +1,48 @@
-import { Navigate, useLocation } from "react-router-dom";
+/**
+ * Protected Route Component
+ *
+ * Purpose:
+ * - Guard routes that require authentication
+ * - Enforce role-based access control
+ * - Redirect unauthorized users
+ *
+ * Usage:
+ * <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+ *   <Route path="/admin" element={<AdminPage />} />
+ * </Route>
+ *
+ * allowedRoles:
+ * - Empty array []: Any authenticated user
+ * - ['admin']: Only admin users
+ * - ['user', 'theater']: User or theater owner
+ */
+
+import React from "react";
+import { Navigate, Outlet } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
   selectIsAuthenticated,
   selectCurrentRole,
 } from "../features/authSlice";
 
-const ProtectedRoute = ({ children, role }) => {
+const ProtectedRoute = ({ allowedRoles = [] }) => {
   const isAuthenticated = useSelector(selectIsAuthenticated);
-  const userRole = useSelector(selectCurrentRole);
-  const location = useLocation();
+  const role = useSelector(selectCurrentRole);
 
+  // Not authenticated -> redirect to login
   if (!isAuthenticated) {
-    // Redirect to login page with return url
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/login" replace />;
   }
 
-  if (role && role !== userRole) {
-    // Redirect to home page if user doesn't have required role
-    return <Navigate to="/" replace />;
+  // Check role if roles are specified
+  if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
+    if (!role || !allowedRoles.includes(role)) {
+      return <Navigate to="/" replace />;
+    }
   }
 
-  return children;
+  // Authorized -> render nested routes
+  return <Outlet />;
 };
 
 export default ProtectedRoute;
